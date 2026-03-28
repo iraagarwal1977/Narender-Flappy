@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Flappy Bird</title>
+<style>
+body { margin:0; overflow:hidden; background:#70c5ce; }
+canvas { display:block; margin:auto; }
+
+/* Game Over Screen */
+#gameOverScreen {
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    background:rgba(0,0,0,0.6);
+    color:white;
+    font-family:Arial;
+}
+
+/* Button */
+#gameOverScreen button {
+    padding:10px 20px;
+    font-size:18px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+/* Credit text */
+#credit {
+    position:absolute;
+    bottom:10px;
+    width:100%;
+    text-align:center;
+    font-size:14px;
+    color:white;
+    opacity:0.8;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c" width="400" height="600"></canvas>
+
+<div id="gameOverScreen">
+    <h1>Game Over</h1>
+    <h2 id="finalScore"></h2>
+    <p>Developer: iragral_</p>
+    <button onclick="restartGame()">Restart</button>
+</div>
+
+<div id="credit">Developer: iragral_</div>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+
+const gameOverScreen = document.getElementById("gameOverScreen");
+const finalScoreText = document.getElementById("finalScore");
+
+// Images
+const birdImg = new Image();
+birdImg.src = "modi.png";
+
+const pipeImg = new Image();
+pipeImg.src = "gandhi.png";
+
+// Variables
+let bird, pipes, score, gameState, spawnTimer;
+
+function reset() {
+    bird = { x:80, y:250, v:0 };
+    pipes = [];
+    score = 0;
+    spawnTimer = 0;
+    gameState = "start";
+    gameOverScreen.style.display = "none";
+}
+
+reset();
+
+// Controls
+function jump() {
+    if (gameState === "start") {
+        gameState = "playing";
+    }
+    bird.v = -6;
+}
+
+document.addEventListener("keydown", e => {
+    if (e.code === "Space") jump();
+});
+document.addEventListener("click", jump);
+
+// Restart
+function restartGame() {
+    reset();
+    gameState = "playing";
+}
+
+// Game Loop
+function loop() {
+    ctx.clearRect(0,0,c.width,c.height);
+
+    if (gameState === "playing") {
+
+        // Physics
+        bird.v += 0.4;
+        bird.y += bird.v;
+
+        // Spawn pipes
+        spawnTimer++;
+        if (spawnTimer >= 90) {
+            spawnTimer = 0;
+            let top = Math.random() * 200 + 80;
+
+            pipes.push({
+                x: 400,
+                top: top,
+                passed: false
+            });
+        }
+
+        // Pipes
+        for (let i = pipes.length - 1; i >= 0; i--) {
+            let p = pipes[i];
+            p.x -= 2;
+
+            // Bottom pipe
+            ctx.drawImage(pipeImg, p.x, p.top + 150, 60, 400);
+
+            // Top pipe (flip)
+            ctx.save();
+            ctx.translate(p.x + 30, p.top);
+            ctx.scale(1, -1);
+            ctx.drawImage(pipeImg, -30, 0, 60, 400);
+            ctx.restore();
+
+            // Collision
+            if (
+                bird.x + 20 > p.x &&
+                bird.x - 20 < p.x + 60 &&
+                (bird.y - 15 < p.top || bird.y + 15 > p.top + 150)
+            ) {
+                endGame();
+            }
+
+            // Score
+            if (!p.passed && p.x + 60 < bird.x) {
+                score++;
+                p.passed = true;
+            }
+
+            // Remove pipes
+            if (p.x < -60) pipes.splice(i,1);
+        }
+
+        // Ground / sky
+        if (bird.y > 600 || bird.y < 0) {
+            endGame();
+        }
+    }
+
+    // Draw bird
+    let angle = Math.min(Math.max(bird.v * 0.05, -0.5), 0.5);
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(angle);
+    ctx.drawImage(birdImg, -20, -15, 40, 30);
+    ctx.restore();
+
+    // Score
+    ctx.fillStyle="black";
+    ctx.font="20px Arial";
+    ctx.fillText("Score: " + score, 10, 30);
+
+    // Start text
+    if (gameState === "start") {
+        ctx.fillText("Click or Press SPACE to Start", 40, 300);
+    }
+
+    requestAnimationFrame(loop);
+}
+
+// End Game
+function endGame() {
+    gameState = "over";
+    finalScoreText.innerText = "Score: " + score;
+    gameOverScreen.style.display = "flex";
+}
+
+loop();
+</script>
+
+</body>
+</html>
