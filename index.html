@@ -2,51 +2,61 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Narender Flappy</title>
+<title>Flappy Bird</title>
+
 <style>
-body { margin:0; overflow:hidden; background:#70c5ce; }
-canvas { display:block; margin:auto; }
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+    background: #70c5ce;
+}
 
-/* Game Over Screen */
+canvas {
+    display: block;
+}
+
+/* Game Over Overlay */
 #gameOverScreen {
-    position:absolute;
-    top:0;
-    left:0;
-    width:100%;
-    height:100%;
-    display:none;
-    justify-content:center;
-    align-items:center;
-    flex-direction:column;
-    background:rgba(0,0,0,0.6);
-    color:white;
-    font-family:Arial;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    font-family: Arial;
 }
 
-/* Button */
 #gameOverScreen button {
-    padding:10px 20px;
-    font-size:18px;
-    border:none;
-    border-radius:5px;
-    cursor:pointer;
+    padding: 10px 20px;
+    font-size: 18px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
 }
 
-/* Credit text */
+/* Credit */
 #credit {
-    position:absolute;
-    bottom:10px;
-    width:100%;
-    text-align:center;
-    font-size:14px;
-    color:white;
-    opacity:0.8;
+    position: absolute;
+    bottom: 10px;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+    opacity: 0.8;
 }
 </style>
 </head>
+
 <body>
 
-<canvas id="c" width="400" height="600"></canvas>
+<canvas id="c"></canvas>
 
 <div id="gameOverScreen">
     <h1>Game Over</h1>
@@ -58,24 +68,33 @@ canvas { display:block; margin:auto; }
 <div id="credit">Developer: iragral_</div>
 
 <script>
-const c = document.getElementById("c");
-const ctx = c.getContext("2d");
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
 
+// FULLSCREEN CANVAS
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// UI elements
 const gameOverScreen = document.getElementById("gameOverScreen");
 const finalScoreText = document.getElementById("finalScore");
 
-// Images
+// IMAGES
 const birdImg = new Image();
-birdImg.src = "modi.png";
+birdImg.src = "modi.png";   // your bird
 
 const pipeImg = new Image();
-pipeImg.src = "gandhi.png";
+pipeImg.src = "gandhi.png";     // your pipe
 
-// Variables
+// GAME VARIABLES
 let bird, pipes, score, gameState, spawnTimer;
 
 function reset() {
-    bird = { x:80, y:250, v:0 };
+    bird = { x: canvas.width * 0.2, y: canvas.height * 0.5, v: 0 };
     pipes = [];
     score = 0;
     spawnTimer = 0;
@@ -85,12 +104,10 @@ function reset() {
 
 reset();
 
-// Controls
+// CONTROLS
 function jump() {
-    if (gameState === "start") {
-        gameState = "playing";
-    }
-    bird.v = -6;
+    if (gameState === "start") gameState = "playing";
+    bird.v = -8;
 }
 
 document.addEventListener("keydown", e => {
@@ -98,15 +115,15 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("click", jump);
 
-// Restart
+// RESTART
 function restartGame() {
     reset();
     gameState = "playing";
 }
 
-// Game Loop
+// GAME LOOP
 function loop() {
-    ctx.clearRect(0,0,c.width,c.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (gameState === "playing") {
 
@@ -118,51 +135,54 @@ function loop() {
         spawnTimer++;
         if (spawnTimer >= 90) {
             spawnTimer = 0;
-            let top = Math.random() * 200 + 80;
+
+            let top = Math.random() * (canvas.height * 0.5) + 50;
 
             pipes.push({
-                x: 400,
+                x: canvas.width,
                 top: top,
                 passed: false
             });
         }
 
-        // Pipes
         for (let i = pipes.length - 1; i >= 0; i--) {
             let p = pipes[i];
-            p.x -= 2;
+            p.x -= 3;
+
+            let pipeWidth = 80;
+            let gap = 180;
 
             // Bottom pipe
-            ctx.drawImage(pipeImg, p.x, p.top + 150, 60, 400);
+            ctx.drawImage(pipeImg, p.x, p.top + gap, pipeWidth, canvas.height);
 
             // Top pipe (flip)
             ctx.save();
-            ctx.translate(p.x + 30, p.top);
+            ctx.translate(p.x + pipeWidth/2, p.top);
             ctx.scale(1, -1);
-            ctx.drawImage(pipeImg, -30, 0, 60, 400);
+            ctx.drawImage(pipeImg, -pipeWidth/2, 0, pipeWidth, canvas.height);
             ctx.restore();
 
             // Collision
             if (
                 bird.x + 20 > p.x &&
-                bird.x - 20 < p.x + 60 &&
-                (bird.y - 15 < p.top || bird.y + 15 > p.top + 150)
+                bird.x - 20 < p.x + pipeWidth &&
+                (bird.y - 15 < p.top || bird.y + 15 > p.top + gap)
             ) {
                 endGame();
             }
 
             // Score
-            if (!p.passed && p.x + 60 < bird.x) {
+            if (!p.passed && p.x + pipeWidth < bird.x) {
                 score++;
                 p.passed = true;
             }
 
-            // Remove pipes
-            if (p.x < -60) pipes.splice(i,1);
+            // Remove offscreen
+            if (p.x < -pipeWidth) pipes.splice(i, 1);
         }
 
-        // Ground / sky
-        if (bird.y > 600 || bird.y < 0) {
+        // Boundaries
+        if (bird.y > canvas.height || bird.y < 0) {
             endGame();
         }
     }
@@ -172,23 +192,23 @@ function loop() {
     ctx.save();
     ctx.translate(bird.x, bird.y);
     ctx.rotate(angle);
-    ctx.drawImage(birdImg, -20, -15, 40, 30);
+    ctx.drawImage(birdImg, -25, -20, 50, 40);
     ctx.restore();
 
     // Score
-    ctx.fillStyle="black";
-    ctx.font="20px Arial";
-    ctx.fillText("Score: " + score, 10, 30);
+    ctx.fillStyle = "black";
+    ctx.font = "24px Arial";
+    ctx.fillText("Score: " + score, 20, 40);
 
-    // Start text
+    // Start screen
     if (gameState === "start") {
-        ctx.fillText("Click or Press SPACE to Start", 40, 300);
+        ctx.fillText("Click or Press SPACE to Start", canvas.width/4, canvas.height/2);
     }
 
     requestAnimationFrame(loop);
 }
 
-// End Game
+// END GAME
 function endGame() {
     gameState = "over";
     finalScoreText.innerText = "Score: " + score;
